@@ -1,0 +1,41 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Holiday Scam Shield - API Gateway + Lambda verdict engine + DynamoDB feedback
+
+Resources:
+  VerdictFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: lambda/
+      Handler: handler.lambda_handler
+      Runtime: python3.12
+      Timeout: 15
+      MemorySize: 512
+      Events:
+        VerdictApi:
+          Type: Api
+          Properties:
+            Path: /verdict
+            Method: post
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FeedbackTable
+      Environment:
+        Variables:
+          FEEDBACK_TABLE: !Ref FeedbackTable
+
+  FeedbackTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+Outputs:
+  VerdictApiUrl:
+    Description: POST {text} here, get the verdict JSON back
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/verdict"
